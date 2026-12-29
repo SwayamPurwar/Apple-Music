@@ -22,8 +22,7 @@ const Register = () => {
             password 
         }, { withCredentials: true })
         .then(() => {
-            // Success: redirect to login or home
-            navigate("/");
+            navigate("/login", { state: { registered: true } });
         })
         .catch(err => {
             // 3. Handle errors (e.g., Username/Email already taken)

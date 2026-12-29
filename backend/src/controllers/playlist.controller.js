@@ -45,7 +45,11 @@ export async function addSongToPlaylist(req, res) {
         const playlist = await PlaylistModel.findById(playlistId);
         if (!playlist) return res.status(404).json({ message: "Playlist not found" });
 
-        if (playlist.songs.includes(songId)) {
+        if (playlist.user.toString() !== req.user.id) {
+            return res.status(404).json({ message: "Playlist not found" });
+        }
+
+        if (playlist.songs.some(id => id.toString() === String(songId))) {
             return res.status(400).json({ message: "Song already in playlist" });
         }
 
@@ -64,6 +68,9 @@ export async function removeSongFromPlaylist(req, res) {
     try {
         const playlist = await PlaylistModel.findById(playlistId);
         if (!playlist) return res.status(404).json({ message: "Playlist not found" });
+        if (playlist.user.toString() !== req.user.id) {
+            return res.status(404).json({ message: "Playlist not found" });
+        }
 
         playlist.songs = playlist.songs.filter(id => id.toString() !== songId);
         await playlist.save();
@@ -81,7 +88,7 @@ export async function getPlaylistById(req, res) {
         const playlist = await PlaylistModel.findById(playlistId)
             .populate('songs'); 
 
-        if (!playlist) {
+        if (!playlist || playlist.user.toString() !== req.user.id) {
             return res.status(404).json({ message: "Playlist not found" });
         }
 

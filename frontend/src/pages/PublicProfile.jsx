@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
-import { useSelector } from 'react-redux'; // Assuming you might store current user in redux later, but we'll fetch 'me' to check following status
 import MobileHeader from '../components/MobileHeader';
 import './Profile.css'; // Reuse existing styles
 
@@ -12,7 +11,6 @@ const PublicProfile = () => {
     const [profileUser, setProfileUser] = useState(null);
     const [currentUser, setCurrentUser] = useState(null);
     const [isFollowing, setIsFollowing] = useState(false);
-    const [playlists, setPlaylists] = useState([]);
 
     useEffect(() => {
         // 1. Fetch the Public Profile Data

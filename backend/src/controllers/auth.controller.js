@@ -5,6 +5,8 @@ import User from "../models/user.model.js";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 
+const escapeRegex = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 // 1. Register
 export const registerUser = async (req, res) => {
     try {
@@ -134,7 +136,7 @@ export const searchUsers = async (req, res) => {
         if (!query) return res.status(200).json({ users: [] });
 
         const users = await User.find({
-            username: { $regex: query, $options: "i" }
+            username: { $regex: escapeRegex(query), $options: "i" }
         }).select("-password"); // Security: Don't send passwords!
 
         res.status(200).json({ users });

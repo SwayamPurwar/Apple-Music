@@ -19,7 +19,7 @@ const EditPlaylistModal = ({ playlist, onClose, onUpdate }) => {
             onUpdate(res.data.playlist); // Notify parent component
             onClose();
         })
-        .catch(err => alert("Failed to update playlist"));
+        .catch(() => alert("Failed to update playlist"));
     };
 
     return (

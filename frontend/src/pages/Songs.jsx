@@ -32,7 +32,7 @@ const Songs = () => {
     const fetchSongs = () => {
 axios.get(`${import.meta.env.VITE_API_URL}/songs/get-songs`, { withCredentials: true })
             .then(res => setSongs(res.data.songs))
-            .catch(err => console.error(err));
+        .catch(() => {});
     };
 
     const fetchLikedSongs = () => {
@@ -64,7 +64,7 @@ axios.get(`${import.meta.env.VITE_API_URL}/songs/get-songs`, { withCredentials: 
         setLikedSongIds(newLikedIds);
 
         axios.post(`${import.meta.env.VITE_API_URL}/songs/like`, { songId }, { withCredentials: true })
-            .catch(err => setLikedSongIds(likedSongIds));
+            .catch(() => setLikedSongIds(likedSongIds));
     };
 
     // 4. HANDLE DOWNLOAD TOGGLE

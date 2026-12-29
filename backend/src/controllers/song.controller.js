@@ -2,11 +2,19 @@ import songModel from '../models/song.model.js';
 import User from '../models/user.model.js';
 import PlaylistModel from '../models/playlist.model.js';
 import { uploadFile } from '../services/storage.service.js';
+import Album from '../models/album.model.js';
+
+const escapeRegex = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 export async function uploadSong(req, res) {
     try {
-        const { title, artist } = req.body;
-        
+        const { title, artist, albumId } = req.body;
+        let album = null;
+        if (albumId) {
+            album = await Album.findById(albumId);
+            if (!album) return res.status(404).json({ message: "Album not found" });
+        }
+
         let audioUrl = "";
         if (req.files && req.files.chacha && req.files.chacha[0]) {
              const file = req.files.chacha[0];
@@ -21,8 +29,15 @@ export async function uploadSong(req, res) {
             title,
             artist,
             audio: audioUrl,
-            poster: posterUrl
+            poster: posterUrl,
+            album: album?._id ?? null,
+            uploadedBy: req.user.id
         });
+
+        if (album) {
+            album.songs.push(newSong._id);
+            await album.save();
+        }
 
         res.status(201).json({ message: "Song uploaded", song: newSong });
     } catch (err) {
@@ -71,7 +86,7 @@ export async function toggleLike(req, res) {
 export async function getLikedSongs(req, res) {
     try {
         const userId = req.user.id;
-        const user = await User.findById(userId).populate('likedSongs'); 
+        const user = await User.findById(userId).populate('likedSongs');
 
         res.status(200).json({ likedSongs: user.likedSongs });
     } catch (error) {
@@ -84,10 +99,11 @@ export async function searchSongs(req, res) {
         const { text } = req.query;
         if (!text) return res.status(400).json({ message: "Search text required" });
 
+        const safeText = escapeRegex(text);
         const songs = await songModel.find({
             $or: [
-                { title: { $regex: text, $options: 'i' } },
-                { artist: { $regex: text, $options: 'i' } }
+                { title: { $regex: safeText, $options: 'i' } },
+                { artist: { $regex: safeText, $options: 'i' } }
             ]
         });
 
@@ -101,17 +117,25 @@ export async function deleteSong(req, res) {
     try {
         const { id } = req.params;
         const song = await songModel.findById(id);
-        
+
         if (!song) return res.status(404).json({ message: "Song not found" });
+        if (!song.uploadedBy || song.uploadedBy.toString() !== req.user.id) {
+            return res.status(403).json({ message: "You can only delete songs you uploaded" });
+        }
 
         await songModel.findByIdAndDelete(id);
 
         await User.updateMany(
-            {}, 
+            {},
             { $pull: { likedSongs: id } }
         );
 
         await PlaylistModel.updateMany(
+            {},
+            { $pull: { songs: id } }
+        );
+
+        await Album.updateMany(
             {},
             { $pull: { songs: id } }
         );
@@ -125,8 +149,8 @@ export async function deleteSong(req, res) {
 export async function getSongsByArtist(req, res) {
     try {
         const { name } = req.params;
-        const songs = await songModel.find({ 
-            artist: { $regex: new RegExp(`^${name}$`, 'i') } 
+        const songs = await songModel.find({
+            artist: { $regex: `^${escapeRegex(name)}$`, $options: 'i' }
         });
 
         res.status(200).json({ songs });
@@ -142,10 +166,10 @@ export async function getAllArtists(req, res) {
                 $group: {
                     _id: "$artist",
                     poster: { $first: "$poster" },
-                    songCount: { $sum: 1 }         
+                    songCount: { $sum: 1 }
                 }
             },
-            { $sort: { _id: 1 } } 
+            { $sort: { _id: 1 } }
         ]);
 
         res.status(200).json({ artists });

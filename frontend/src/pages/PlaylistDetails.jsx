@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
-import { useDispatch, useSelector } from 'react-redux';
+import { useDispatch } from 'react-redux';
 import { playFromContext } from '../redux/features/songSlice';
 import EditPlaylistModal from '../components/EditPlaylistModal'; // Import the modal
 import MobileHeader from '../components/MobileHeader';
@@ -41,7 +41,7 @@ const PlaylistDetails = () => {
 
       axios.delete(`${import.meta.env.VITE_API_URL}/playlists/${id}`, { withCredentials: true })
             .then(() => navigate('/playlists'))
-            .catch(err => alert("Failed to delete playlist"));
+            .catch(() => alert("Failed to delete playlist"));
     };
 
     // 4. Handle Remove Song from Playlist

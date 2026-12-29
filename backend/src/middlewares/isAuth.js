@@ -12,6 +12,9 @@ export const isAuth = async (req, res, next) => {
         const decodedData = jwt.verify(token, process.env.JWT_SECRET);
 
         req.user = await User.findById(decodedData.id);
+        if (!req.user) {
+            return res.status(401).json({ message: "Invalid Token" });
+        }
 
         next(); // Move to the next step (the controller)
     } catch (error) {

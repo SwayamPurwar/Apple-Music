@@ -22,10 +22,15 @@ const songSchema = new mongoose.Schema({
         type: mongoose.Schema.Types.ObjectId,
         ref: 'Album',
         default: null
+    },
+    uploadedBy: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'User',
+        required: true
     }
 })
 
 const songModel = mongoose.model("song", songSchema);
 
 
-export default songModel;   
+export default songModel;

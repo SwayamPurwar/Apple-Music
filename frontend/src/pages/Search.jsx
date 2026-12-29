@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { setFilteredSongs, selectFilteredSongs, playFromContext } from '../redux/features/songSlice';
 import { useNavigate } from 'react-router-dom'; // 1. Import useNavigate
@@ -12,20 +12,28 @@ const Search = () => {
     const filteredSongs = useSelector(selectFilteredSongs);
     const [searchQuery, setSearchQuery] = useState('');
     const [foundUsers, setFoundUsers] = useState([]); // 3. State for Users
+    const searchController = useRef(null);
+
+    useEffect(() => () => searchController.current?.abort(), []);
 
     const performSearch = (query) => {
         setSearchQuery(query);
+        searchController.current?.abort();
         
         if(query.length > 0){
+            const controller = new AbortController();
+            searchController.current = controller;
+            const params = new URLSearchParams({ text: query });
+            const userParams = new URLSearchParams({ query });
             // Fetch Songs
-            axios.get(`${import.meta.env.VITE_API_URL}/songs/search-songs?text=${query}`, { withCredentials: true })
+            axios.get(`${import.meta.env.VITE_API_URL}/songs/search-songs?${params}`, { withCredentials: true, signal: controller.signal })
                 .then(res => dispatch(setFilteredSongs(res.data.songs)))
-                .catch(err => console.error(err));
+                .catch(err => { if (!axios.isCancel(err)) console.error(err); });
 
             // 4. Fetch Users
-           axios.get(`${import.meta.env.VITE_API_URL}/auth/search-users?query=${query}`, { withCredentials: true })
+           axios.get(`${import.meta.env.VITE_API_URL}/auth/search-users?${userParams}`, { withCredentials: true, signal: controller.signal })
                 .then(res => setFoundUsers(res.data.users))
-                .catch(err => console.error(err));
+                .catch(err => { if (!axios.isCancel(err)) console.error(err); });
         } else {
             dispatch(setFilteredSongs([]));
             setFoundUsers([]);

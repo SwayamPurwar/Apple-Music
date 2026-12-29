@@ -37,7 +37,7 @@ const Playlists = () => {
             dispatch(addPlaylist(res.data.playlist));
             setShowModal(false); 
             setNewPlaylistName(""); 
-        } catch (err) {
+        } catch {
             alert("Failed to create playlist");
         } finally {
             setIsCreating(false);

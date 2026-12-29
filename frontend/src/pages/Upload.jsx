@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import './Upload.css'
 import axios from 'axios'
@@ -6,9 +6,17 @@ import axios from 'axios'
 const Upload = () => {
     const [ title, setTitle ] = useState('')
     const [ artist, setArtist ] = useState('')
+    const [ albums, setAlbums ] = useState([])
+    const [ albumId, setAlbumId ] = useState('')
     const [ fileName, setFileName ] = useState('')
     const [ isLoading, setIsLoading ] = useState(false)
     const navigate = useNavigate()
+
+    useEffect(() => {
+        axios.get(`${import.meta.env.VITE_API_URL}/albums/all`, { withCredentials: true })
+            .then(response => setAlbums(response.data.albums || []))
+            .catch(error => console.error('Could not load albums:', error))
+    }, [])
 
     const handleFileChange = (e) => {
         if(e.target.files[0]) {
@@ -22,6 +30,7 @@ const Upload = () => {
         const formData = new FormData();
         formData.append('title', title);
         formData.append('artist', artist);
+        if (albumId) formData.append('albumId', albumId);
         formData.append('chacha', document.querySelector('#_audioFile').files[0]);
 
       axios.post(`${import.meta.env.VITE_API_URL}/songs/upload`, formData, {
@@ -66,6 +75,14 @@ const Upload = () => {
                             required
                             className="text-input"
                         />
+                    </div>
+
+                    <div className="form-group">
+                        <label htmlFor="album">Album (optional)</label>
+                        <select id="album" value={albumId} onChange={e => setAlbumId(e.target.value)} className="text-input">
+                            <option value="">No album</option>
+                            {albums.map(album => <option key={album._id} value={album._id}>{album.title}</option>)}
+                        </select>
                     </div>
 
                     <div className="file-upload-group">

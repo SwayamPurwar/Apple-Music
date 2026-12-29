@@ -1,10 +1,11 @@
 import React, { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import axios from 'axios'
 import './Login.css'
 
 const Login = () => {
     const navigate = useNavigate();
+    const location = useLocation();
 
     // 1. CHANGED: Using 'email' instead of 'username'
     const [email, setEmail] = useState(''); 
@@ -47,7 +48,7 @@ const Login = () => {
                 </div>
 
                 <div className="auth-body">
-                    <p className="auth-subtitle">Enter your email and password to access your music.</p>
+                    <p className="auth-subtitle">{location.state?.registered ? 'Account created. Sign in to continue.' : 'Enter your email and password to access your music.'}</p>
 
                     {error && (
                         <div style={{
