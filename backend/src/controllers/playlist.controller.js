@@ -88,7 +88,7 @@ export async function getPlaylistById(req, res) {
         const playlist = await PlaylistModel.findById(playlistId)
             .populate('songs'); 
 
-        if (!playlist || playlist.user.toString() !== req.user.id) {
+        if (!playlist || (playlist.user.toString() !== req.user.id && !playlist.isPublic)) {
             return res.status(404).json({ message: "Playlist not found" });
         }
 
@@ -124,7 +124,7 @@ export async function deletePlaylist(req, res) {
 export async function updatePlaylist(req, res) {
     try {
         const { id } = req.params;
-        const { title, description } = req.body;
+        const { title, description, isPublic } = req.body;
         const userId = req.user.id;
 
         // Ensure user owns the playlist
@@ -135,8 +135,9 @@ export async function updatePlaylist(req, res) {
         }
 
         // Update fields if provided
-        playlist.title = title || playlist.title;
-        playlist.description = description || playlist.description;
+        if (title !== undefined) playlist.title = title;
+        if (description !== undefined) playlist.description = description;
+        if (isPublic !== undefined) playlist.isPublic = isPublic === true || isPublic === 'true';
         
         await playlist.save();
 

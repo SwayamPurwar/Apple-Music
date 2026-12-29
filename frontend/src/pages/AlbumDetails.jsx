@@ -8,12 +8,15 @@ import './PlaylistDetails.css'; // Reuse playlist styles
 const AlbumDetails = () => {
     const { id } = useParams();
     const [album, setAlbum] = useState(null);
+    const [loadError, setLoadError] = useState('');
     const dispatch = useDispatch();
 
     useEffect(() => {
+        setAlbum(null);
+        setLoadError('');
      axios.get(`${import.meta.env.VITE_API_URL}/albums/${id}`, { withCredentials: true })
             .then(res => setAlbum(res.data.album))
-            .catch(err => console.error(err));
+            .catch(err => setLoadError(err.response?.data?.message || 'Could not load this album.'));
     }, [id]);
 
     const handlePlay = (song) => {
@@ -21,7 +24,7 @@ const AlbumDetails = () => {
         dispatch(playFromContext({ song, list: album.songs }));
     };
 
-    if (!album) return <div style={{padding:'20px', color:'white'}}>Loading...</div>;
+    if (!album) return <div style={{padding:'20px', color:'white'}}>{loadError || 'Loading album…'}</div>;
 
     return (
         <section className="playlist-details-section">

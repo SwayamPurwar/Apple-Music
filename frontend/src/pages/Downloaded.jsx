@@ -10,17 +10,17 @@ const Downloaded = () => {
     const dispatch = useDispatch();
 
     useEffect(() => {
-        setSongs(getDownloadedSongs());
+        getDownloadedSongs().then(setSongs).catch(error => console.error('Could not load downloads:', error));
     }, []);
 
     const handlePlay = (song) => {
         dispatch(playFromContext({ song, list: songs }));
     };
 
-    const handleRemove = (e, song) => {
+    const handleRemove = async (e, song) => {
         e.stopPropagation();
-        toggleDownload(song);
-        setSongs(getDownloadedSongs()); 
+        await toggleDownload(song);
+        setSongs(await getDownloadedSongs());
     };
 
     return (

@@ -11,9 +11,9 @@ const ArtistDetails = () => {
     const dispatch = useDispatch();
 
     useEffect(() => {
-        const artistName = decodeURIComponent(name);
+        const artistName = name;
         
-        axios.get(`${import.meta.env.VITE_API_URL}/songs/artist/${artistName}`, {
+        axios.get(`${import.meta.env.VITE_API_URL}/songs/artist/${encodeURIComponent(artistName)}`, {
             withCredentials: true
         })
         .then(res => setSongs(res.data.songs))

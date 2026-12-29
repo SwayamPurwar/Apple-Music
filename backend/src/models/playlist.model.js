@@ -18,6 +18,10 @@ const playlistSchema = new mongoose.Schema({
         ref: "User",
         required: true,
     },
+    isPublic: {
+        type: Boolean,
+        default: false
+    },
     songs: [{
         type: mongoose.Schema.Types.ObjectId,
         ref: "song"

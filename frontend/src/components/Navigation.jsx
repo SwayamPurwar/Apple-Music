@@ -1,5 +1,6 @@
 import React from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import axios from "axios";
 import "./Navigation.css";
 
 const Navigation = () => {
@@ -14,10 +15,13 @@ const Navigation = () => {
     </Link>
   );
 
-  const handleLogout = () => {
-    // Clear cookie properly
-    document.cookie = "token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
-    navigate("/login");
+  const handleLogout = async () => {
+    try {
+      await axios.get(`${import.meta.env.VITE_API_URL}/auth/logout`, { withCredentials: true });
+      navigate("/login", { replace: true });
+    } catch (error) {
+      console.error("Logout failed:", error);
+    }
   };
 
   return (

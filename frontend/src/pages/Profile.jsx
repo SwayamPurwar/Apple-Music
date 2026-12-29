@@ -21,9 +21,13 @@ const Profile = () => {
             .catch(err => console.error(err));
     }, [navigate]);
 
-    const handleLogout = () => {
-        document.cookie = "token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
-        navigate('/login');
+    const handleLogout = async () => {
+        try {
+            await axios.get(`${import.meta.env.VITE_API_URL}/auth/logout`, { withCredentials: true });
+            navigate('/login', { replace: true });
+        } catch (error) {
+            console.error('Logout failed:', error);
+        }
     };
 
     if (!user) return <div className="profile-loading">Loading...</div>;
@@ -83,7 +87,7 @@ const Profile = () => {
                 </div>
 
                 <div className="profile-content">
-                    <h2 className="section-title">My Public Playlists</h2>
+                    <h2 className="section-title">My Playlists</h2>
                     {playlists.length > 0 ? (
                         <div className="profile-grid">
                             {playlists.map(pl => (

@@ -69,8 +69,9 @@ const NowPlaying = () => {
 
     const handleSeek = (e) => {
         const progressBar = e.currentTarget;
-        const clickPosition = e.nativeEvent.offsetX;
-        const width = progressBar.clientWidth;
+        const bounds = progressBar.getBoundingClientRect();
+        const clickPosition = Math.max(0, Math.min(e.clientX - bounds.left, bounds.width));
+        const width = bounds.width;
         const newTime = (clickPosition / width) * duration;
         if (audioRef.current) {
             audioRef.current.currentTime = newTime;

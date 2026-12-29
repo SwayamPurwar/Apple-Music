@@ -4,22 +4,31 @@
 import User from "../models/user.model.js"; 
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+import PlaylistModel from "../models/playlist.model.js";
 
 const escapeRegex = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 // 1. Register
 export const registerUser = async (req, res) => {
     try {
-        const { username, email, password } = req.body;
-        const existingUser = await User.findOne({ email });
-        if (existingUser) return res.status(400).json({ message: "User already exists" });
+        const usernameValue = req.body.username?.trim();
+        const emailValue = req.body.email?.trim().toLowerCase();
+        const { password } = req.body;
+        if (!usernameValue || !emailValue || typeof password !== 'string' || !password) {
+            return res.status(400).json({ message: "Username, email, and password are required" });
+        }
+        const existingUser = await User.findOne({ $or: [{ email: emailValue }, { username: usernameValue }] });
+        if (existingUser) return res.status(409).json({ message: "Email or username is already in use" });
 
         const hashedPassword = await bcrypt.hash(password, 10);
-        const newUser = new User({ username, email, password: hashedPassword });
+        const newUser = new User({ username: usernameValue, email: emailValue, password: hashedPassword });
         await newUser.save();
 
         res.status(201).json({ message: "User registered successfully" });
     } catch (error) {
+        if (error.code === 11000) {
+            return res.status(409).json({ message: "Email or username is already in use" });
+        }
         res.status(500).json({ message: "Server error", error: error.message });
     }
 };
@@ -27,7 +36,11 @@ export const registerUser = async (req, res) => {
 // 2. Login (THIS IS REQUIRED TO FIX THE CRASH)
 export const loginUser = async (req, res) => {
     try {
-        const { email, password } = req.body;
+        const email = req.body.email?.trim().toLowerCase();
+        const { password } = req.body;
+        if (!email || typeof password !== 'string' || !password) {
+            return res.status(400).json({ message: "Email and password are required" });
+        }
         
         // Find user
         const user = await User.findOne({ email });
@@ -117,14 +130,16 @@ export const getUserProfile = async (req, res) => {
         const { id } = req.params;
         
         // Find user but exclude password
-        const user = await User.findById(id).select("-password");
+        const user = await User.findById(id).select("username followers following likedSongs");
         
         if (!user) return res.status(404).json({ message: "User not found" });
 
         // Optional: Fetch their public playlists if you have a Playlist model
         // const playlists = await Playlist.find({ user: id, public: true }); 
 
-        res.status(200).json({ user });
+        const publicPlaylists = await PlaylistModel.find({ user: id, isPublic: true })
+            .select("title description poster user");
+        res.status(200).json({ user, publicPlaylists });
     } catch (error) {
         res.status(500).json({ message: "Error fetching user", error: error.message });
     }
@@ -137,7 +152,7 @@ export const searchUsers = async (req, res) => {
 
         const users = await User.find({
             username: { $regex: escapeRegex(query), $options: "i" }
-        }).select("-password"); // Security: Don't send passwords!
+        }).select("username");
 
         res.status(200).json({ users });
     } catch (error) {

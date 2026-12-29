@@ -11,7 +11,10 @@ const imagekit = new ImageKit({
 
 // 2. Use Memory Storage instead of Disk Storage
 const storage = multer.memoryStorage();
-export const upload = multer({ storage });
+export const upload = multer({
+  storage,
+  limits: { fileSize: 50 * 1024 * 1024, files: 1 }
+});
 
 // 3. Helper function to upload the memory buffer to ImageKit
 export const uploadFile = (fileBuffer, fileName, folderName = 'apple-music') => {

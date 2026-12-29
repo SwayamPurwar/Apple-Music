@@ -9,13 +9,17 @@ const PublicProfile = () => {
     const navigate = useNavigate();
     
     const [profileUser, setProfileUser] = useState(null);
+    const [publicPlaylists, setPublicPlaylists] = useState([]);
     const [currentUser, setCurrentUser] = useState(null);
     const [isFollowing, setIsFollowing] = useState(false);
 
     useEffect(() => {
         // 1. Fetch the Public Profile Data
        axios.get(`${import.meta.env.VITE_API_URL}/auth/user/${id}`, { withCredentials: true })
-            .then(res => setProfileUser(res.data.user))
+            .then(res => {
+                setProfileUser(res.data.user);
+                setPublicPlaylists(res.data.publicPlaylists || []);
+            })
             .catch(() => navigate('/')); // Redirect if user not found
 
         // 2. Fetch Current User (Me) to check if I am following them
@@ -64,7 +68,6 @@ const PublicProfile = () => {
                         {initials}
                     </div>
                     <h1 className="user-name">{profileUser.username}</h1>
-                    <p className="user-handle">{profileUser.email}</p>
                     
                     <div className="user-stats">
                         <div className="stat-item">
@@ -97,9 +100,21 @@ const PublicProfile = () => {
 
                 <div className="profile-content">
                     <h2 className="section-title">Public Playlists</h2>
-                    <div className="empty-state">
-                        <p>No public playlists yet.</p>
-                    </div>
+                    {publicPlaylists.length > 0 ? (
+                        <div className="profile-grid">
+                            {publicPlaylists.map(playlist => (
+                                <div key={playlist._id} className="mini-card" onClick={() => navigate(`/playlist/${playlist._id}`)}>
+                                    <img src={playlist.poster || "https://placehold.co/400?text=Playlist"} alt={playlist.title} />
+                                    <div className="mini-card-info">
+                                        <span className="mini-title">{playlist.title}</span>
+                                        <span className="mini-sub">{playlist.description}</span>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    ) : (
+                        <div className="empty-state"><p>No public playlists yet.</p></div>
+                    )}
                 </div>
             </div>
         </section>

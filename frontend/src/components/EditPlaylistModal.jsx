@@ -5,13 +5,15 @@ import './AddToPlaylistModal.css'; // Reusing modal styles
 const EditPlaylistModal = ({ playlist, onClose, onUpdate }) => {
     const [title, setTitle] = useState(playlist.title);
     const [desc, setDesc] = useState(playlist.description);
+    const [isPublic, setIsPublic] = useState(Boolean(playlist.isPublic));
 
     const handleSubmit = (e) => {
         e.preventDefault();
         
       axios.put(`${import.meta.env.VITE_API_URL}/playlists/${playlist._id}`,{
             title,
-            description: desc
+            description: desc,
+            isPublic
         }, {
             withCredentials: true
         })
@@ -46,6 +48,10 @@ const EditPlaylistModal = ({ playlist, onClose, onUpdate }) => {
                         className="modal-input"
                         rows="3"
                     />
+                    <label style={{display: 'flex', alignItems: 'center', gap: '8px', color: '#ddd'}}>
+                        <input type="checkbox" checked={isPublic} onChange={e => setIsPublic(e.target.checked)} />
+                        Make this playlist public
+                    </label>
                     <button type="submit" className="save-btn">Save</button>
                 </form>
             </div>

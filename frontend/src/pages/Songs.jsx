@@ -11,6 +11,7 @@ import { toggleDownload, getDownloadedSongs } from '../services/downloadService'
 
 const Songs = () => {
     const [songs, setSongs] = useState([]);
+    const [userId, setUserId] = useState(null);
     const [likedSongIds, setLikedSongIds] = useState(new Set());
     // 2. STATE FOR DOWNLOADS
     const [downloadedIds, setDownloadedIds] = useState(new Set());
@@ -27,6 +28,9 @@ const Songs = () => {
         fetchSongs();
         fetchLikedSongs();
         fetchDownloadedSongs(); // <--- CALL THIS
+        axios.get(`${import.meta.env.VITE_API_URL}/auth/me`, { withCredentials: true })
+            .then(res => setUserId(res.data.user._id))
+            .catch(error => console.error('Could not load current user:', error));
     }, []);
 
     const fetchSongs = () => {
@@ -45,10 +49,13 @@ axios.get(`${import.meta.env.VITE_API_URL}/songs/get-songs`, { withCredentials: 
     };
 
     // 3. FETCH DOWNLOADED SONGS
-    const fetchDownloadedSongs = () => {
-        const localSongs = getDownloadedSongs();
-        const ids = new Set(localSongs.map(s => s._id));
-        setDownloadedIds(ids);
+    const fetchDownloadedSongs = async () => {
+        try {
+            const localSongs = await getDownloadedSongs();
+            setDownloadedIds(new Set(localSongs.map(s => s._id)));
+        } catch (error) {
+            console.error('Could not read downloaded songs:', error);
+        }
     };
 
     const handlePlaySong = (song) => {
@@ -68,18 +75,18 @@ axios.get(`${import.meta.env.VITE_API_URL}/songs/get-songs`, { withCredentials: 
     };
 
     // 4. HANDLE DOWNLOAD TOGGLE
-    const handleToggleDownload = (e, song) => {
+    const handleToggleDownload = async (e, song) => {
         e.stopPropagation();
-        toggleDownload(song); // Save to local storage
-
-        // Update UI
-        const newSet = new Set(downloadedIds);
-        if (newSet.has(song._id)) {
-            newSet.delete(song._id);
-        } else {
-            newSet.add(song._id);
+        try {
+            const downloaded = await toggleDownload(song);
+            const newSet = new Set(downloadedIds);
+            if (downloaded) newSet.add(song._id);
+            else newSet.delete(song._id);
+            setDownloadedIds(newSet);
+        } catch (error) {
+            console.error('Could not download song:', error);
+            alert('Could not download this song. Check your connection and available storage.');
         }
-        setDownloadedIds(newSet);
     };
 
     const handleDelete = (e, songId) => {
@@ -198,9 +205,11 @@ axios.get(`${import.meta.env.VITE_API_URL}/songs/get-songs`, { withCredentials: 
                                         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
                                     </button>
                                     
+                                    {userId && String(song.uploadedBy?._id || song.uploadedBy) === String(userId) && (
                                     <button className="action-btn delete-btn" onClick={(e) => handleDelete(e, song._id)} title="Delete Song">
                                         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
                                     </button>
+                                    )}
                                 </div>
                             </div>
                         );

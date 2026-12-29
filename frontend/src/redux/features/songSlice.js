@@ -21,10 +21,7 @@ export const songSlice = createSlice({
     // Standard Play (Fallback if no queue exists)
     setCurrentSong: (state, action) => {
       state.currentSong = action.payload;
-      // If queue is empty, default to playing from All Songs
-      if (state.queue.length === 0) {
-          state.queue = state.songs;
-      }
+      state.queue = state.songs;
       state.isPlaying = true;
     },
 

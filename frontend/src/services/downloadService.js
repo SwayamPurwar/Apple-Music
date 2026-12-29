@@ -1,26 +1,59 @@
-const STORAGE_KEY = 'apple_music_downloads';
+const DB_NAME = 'apple_music_downloads';
+const STORE_NAME = 'songs';
+const audioUrls = new Map();
 
-export const getDownloadedSongs = () => {
-    const data = localStorage.getItem(STORAGE_KEY);
-    return data ? JSON.parse(data) : [];
+const openDatabase = () => new Promise((resolve, reject) => {
+    const request = indexedDB.open(DB_NAME, 1);
+    request.onupgradeneeded = () => {
+        if (!request.result.objectStoreNames.contains(STORE_NAME)) {
+            request.result.createObjectStore(STORE_NAME, { keyPath: '_id' });
+        }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+});
+
+const withStore = async (mode, operation) => {
+    const db = await openDatabase();
+    return new Promise((resolve, reject) => {
+        const transaction = db.transaction(STORE_NAME, mode);
+        const request = operation(transaction.objectStore(STORE_NAME));
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+        transaction.oncomplete = () => db.close();
+        transaction.onerror = () => {
+            db.close();
+            reject(transaction.error);
+        };
+    });
 };
 
-export const isSongDownloaded = (songId) => {
-    const songs = getDownloadedSongs();
-    return songs.some(s => s._id === songId);
+export const getDownloadedSongs = async () => {
+    const storedSongs = await withStore('readonly', store => store.getAll());
+    return storedSongs.map(({ audioBlob, ...song }) => {
+        if (!audioUrls.has(song._id)) audioUrls.set(song._id, URL.createObjectURL(audioBlob));
+        return { ...song, audio: audioUrls.get(song._id) };
+    });
 };
 
-export const toggleDownload = (song) => {
-    const songs = getDownloadedSongs();
-    const exists = songs.some(s => s._id === song._id);
-    
-    let newSongs;
-    if (exists) {
-        newSongs = songs.filter(s => s._id !== song._id);
-    } else {
-        newSongs = [...songs, song];
+export const isSongDownloaded = async songId => {
+    const song = await withStore('readonly', store => store.get(songId));
+    return Boolean(song);
+};
+
+export const toggleDownload = async song => {
+    const existing = await withStore('readonly', store => store.get(song._id));
+    if (existing) {
+        await withStore('readwrite', store => store.delete(song._id));
+        const audioUrl = audioUrls.get(song._id);
+        if (audioUrl) URL.revokeObjectURL(audioUrl);
+        audioUrls.delete(song._id);
+        return false;
     }
-    
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(newSongs));
-    return !exists; // Returns true if added, false if removed
+
+    const response = await fetch(song.audio);
+    if (!response.ok) throw new Error(`Audio download failed (${response.status})`);
+    const audioBlob = await response.blob();
+    await withStore('readwrite', store => store.put({ ...song, audioBlob }));
+    return true;
 };
